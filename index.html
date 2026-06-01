@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Номенклатура солей — Игра</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { font-family: 'Segoe UI', Tahoma, sans-serif; width: 100vw; height: 100vh; overflow: hidden; background: #cfd8dc; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#lab { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+/* === HOME SCREEN (выбор версии) === */
+#home-screen { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 300; background: linear-gradient(160deg, #d5dde5 0%, #c8d6e0 50%, #bcc8d4 100%); }
+.home-board { width: min(92%, 560px); background: rgba(255,255,255,.94); backdrop-filter: blur(12px); border-radius: 22px; padding: 40px 36px 36px; box-shadow: 0 12px 40px rgba(0,0,0,.12); border: 1px solid rgba(255,255,255,.6); text-align: center; animation: pop .7s cubic-bezier(.23,1,.32,1) both; }
+@keyframes pop { from { opacity:0; transform: scale(.95) translateY(14px); } to { opacity:1; transform: scale(1) translateY(0); } }
+.home-title { font-family: 'Segoe Print', 'Comic Sans MS', cursive; font-size: 34px; font-weight: 800; color: #2c3e50; letter-spacing: 1px; margin-bottom: 6px; }
+.home-sub { font-size: 13px; color: #8e99a4; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 28px; }
+.version-row { display: flex; flex-direction: column; gap: 16px; }
+.vbtn { display: flex; align-items: center; gap: 16px; padding: 18px 22px; background: rgba(255,255,255,.85); border: 1.5px solid rgba(0,0,0,.06); border-radius: 16px; text-decoration: none; color: #34495e; text-align: left; transition: all .25s ease; cursor: pointer; font-family: inherit; }
+.vbtn:hover { background: #fff; border-color: rgba(52,152,219,.35); transform: translateX(6px); box-shadow: 0 6px 18px rgba(52,152,219,.15); }
+.vbtn:active { transform: translateX(3px) scale(.99); }
+.vico { font-size: 38px; line-height: 1; flex-shrink: 0; }
+.vtxt { display: flex; flex-direction: column; gap: 2px; }
+.vttl { font-size: 19px; font-weight: 800; color: #2c3e50; }
+.vdsc { font-size: 13px; color: #7f8c8d; }
+.home-footer { margin-top: 28px; font-size: 12px; color: #95a5a6; }
+
+/* === MENUS (desktop/mobile) === */
+#menu-screen, #settings-screen { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 200; overflow: hidden; background: linear-gradient(160deg, #d5dde5 0%, #c8d6e0 50%, #bcc8d4 100%); }
+#menu-board, #settings-board { position: relative; background: rgba(255,255,255,.94); backdrop-filter: blur(12px); border-radius: 20px; box-shadow: 0 8px 32px rgba(0,0,0,.08), 0 2px 8px rgba(0,0,0,.04); z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 18px; animation: pop .7s cubic-bezier(.23,1,.32,1) both; border: 1px solid rgba(255,255,255,.6); max-height: 92vh; overflow-y: auto; }
+body.desktop #menu-board, body.desktop #settings-board { width: min(88%, 520px); padding: 40px 36px 32px; }
+body.mobile #menu-board, body.mobile #settings-board { width: 92%; max-width: 360px; padding: 24px 18px 20px; border-radius: 16px; gap: 14px; }
+.menu-title { font-weight: 800; color: #2c3e50; text-align: center; font-family: 'Segoe Print', 'Comic Sans MS', cursive; line-height: 1.2; }
+body.desktop .menu-title { font-size: 28px; letter-spacing: 1.5px; }
+body.mobile .menu-title { font-size: 22px; letter-spacing: 1px; }
+.menu-sub { color: #8e99a4; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; }
+body.desktop .menu-sub { font-size: 13px; margin-top: -8px; margin-bottom: 6px; }
+body.mobile .menu-sub { font-size: 11px; margin-top: -6px; margin-bottom: 4px; }
+.level-btn { position: relative; width: 100%; color: #34495e; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; transition: all .25s ease; font-family: inherit; text-align: left; background: rgba(255,255,255,.7); border: 1.5px solid rgba(0,0,0,.06); }
+body.desktop .level-btn { padding: 14px 18px; border-radius: 14px; }
+body.mobile .level-btn { padding: 12px 14px; border-radius: 12px; gap: 3px; }
+body.desktop .level-btn:hover { background: #fff; border-color: rgba(52,152,219,.35); transform: translateX(6px); box-shadow: 0 6px 18px rgba(52,152,219,.12); }
+body.desktop .level-btn:active, body.mobile .level-btn:active { transform: scale(.97); }
+.level-btn.home-btn { background: rgba(255,243,224,.85) !important; border-color: rgba(255,152,0,.25) !important; }
+body.desktop .level-btn.home-btn:hover { border-color: rgba(255,152,0,.6) !important; }
+.btn-top { display: flex; align-items: center; gap: 12px; width: 100%; }
+body.mobile .btn-top { gap: 10px; }
+.btn-emoji { line-height: 1; flex-shrink: 0; }
+body.desktop .btn-emoji { font-size: 28px; }
+body.mobile .btn-emoji { font-size: 24px; }
+.btn-label { font-weight: 700; color: #2c3e50; }
+body.desktop .btn-label { font-size: 17px; }
+body.mobile .btn-label { font-size: 15px; }
+.btn-desc { font-weight: 400; color: #7f8c8d; line-height: 1.3; }
+body.desktop .btn-desc { font-size: 13px; margin-left: 40px; }
+body.mobile .btn-desc { font-size: 12px; margin-left: 34px; }
+
+/* === GAME ZONE === */
+#lab-zone { display: none; }
+body.desktop #lab-zone { display: block; }
+#board-zone, #notebook-zone { display: none; position: absolute; background: #2e3b32; z-index: 25; overflow-y: auto; scroll-behavior: smooth; }
+#board-zone { border: 14px solid #4e342e; border-radius: 8px; box-shadow: 0 12px 40px rgba(0,0,0,.5), inset 0 0 30px rgba(0,0,0,.3); padding: 15px 20px; }
+body.desktop #board-zone { top: 8%; left: 10%; right: 10%; bottom: 26%; }
+body.mobile #board-zone { top: 6%; left: 4%; right: 4%; bottom: 34%; border-width: 10px; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.5), inset 0 0 20px rgba(0,0,0,.3); padding: 10px 14px; }
+#notebook-zone { background: #fff; box-shadow: 0 8px 30px rgba(0,0,0,.3); border-radius: 4px; background-image: linear-gradient(rgba(0,0,0,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.08) 1px, transparent 1px); background-size: 24px 24px; background-position: 0 10px; border-left: 3px solid #e57373; }
+body.desktop #notebook-zone { top: 8%; left: 12%; right: 12%; bottom: 25%; padding: 10px 0; }
+body.mobile #notebook-zone { top: 6%; left: 5%; right: 5%; bottom: 33%; padding: 24px 0 8px 0; }
+.nb-spacer { height: 20px; flex-shrink: 0; }
+#shelves { position: absolute; left: 50%; transform: translateX(-50%); width: 78%; max-width: 780px; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 8px; }
+body.desktop #shelves { top: 4%; height: 62%; }
+body.mobile #shelves { top: 2%; width: 94%; height: 28%; padding-bottom: 4px; }
+.shelf-row { position: relative; flex: 1; display: flex; align-items: flex-end; padding: 0 35px 15px 35px; gap: 0; }
+body.desktop .shelf-row { justify-content: space-between; }
+body.mobile .shelf-row { justify-content: center; padding: 0 8px 10px 8px; gap: 4px; flex-wrap: wrap; }
+.shelf-plank { position: absolute; bottom: 0; height: 15px; background: linear-gradient(180deg, #6d4c41 0%, #4e342e 60%, #3e2723 100%); border-radius: 3px; box-shadow: 0 6px 14px rgba(0,0,0,.45), inset 0 1px 3px rgba(255,200,150,.15); }
+body.desktop .shelf-plank { left: -18px; right: -18px; }
+body.mobile .shelf-plank { left: -4px; right: -4px; height: 10px; border-radius: 2px; box-shadow: 0 4px 8px rgba(0,0,0,.4), inset 0 1px 2px rgba(255,200,150,.12); }
+.shelf-plank::after { content:''; position:absolute; top:2px; left:6px; right:6px; height:3px; background:rgba(255,255,255,.12); border-radius:2px; }
+body.mobile .shelf-plank::after { top:1px; height:2px; background:rgba(255,255,255,.1); }
+.shelf-row::before, .shelf-row::after { content:''; position:absolute; bottom:15px; width:13px; height:38px; background: linear-gradient(90deg,#5d4037,#4e342e); box-shadow: 1px 0 4px rgba(0,0,0,.3); }
+.shelf-row::before { left:-18px; } .shelf-row::after { right:-18px; }
+body.mobile .shelf-row::before, body.mobile .shelf-row::after { bottom:10px; width:8px; height:22px; }
+body.mobile .shelf-row::before { left:-4px; } body.mobile .shelf-row::after { right:-4px; }
+#table-area { position: absolute; bottom: 0; left: 0; right: 0; }
+body.desktop #table-area { height: 35%; }
+body.mobile #table-area { height: 30%; }
+#table-top-edge { position: absolute; top: 0; left: 0; right: 0; height: 9px; background: linear-gradient(180deg,#9e9e9e,#757575); box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+body.mobile #table-top-edge { height: 7px; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+#table-surface { position: absolute; top: 9px; left: 0; right: 0; bottom: 0; background-image: linear-gradient(rgba(190,190,190,.38) 1px, transparent 1px), linear-gradient(90deg, rgba(190,190,190,.38) 1px, transparent 1px); background-color: #f5f5f5; }
+body.desktop #table-surface { background-size: 72px 72px; }
+body.mobile #table-surface { top: 7px; background-size: 48px 48px; }
+#flask-stand { position: absolute; z-index: 18; pointer-events: none; }
+body.desktop #flask-stand { bottom: 35%; left: 50%; transform: translateX(-50%); }
+body.mobile #flask-stand { bottom: 30%; left: 50%; transform: translateX(-50%); }
+#flask-zone { position: absolute; z-index: 20; }
+body.desktop #flask-zone { bottom: calc(35% - 8px); left: 50%; transform: translateX(-50%); }
+body.mobile #flask-zone { bottom: calc(30% - 6px); left: 50%; transform: translateX(-50%); }
+#flask-wrap { transition: opacity .25s; }
+body.desktop #flask-wrap { filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.3)); }
+body.mobile #flask-wrap { filter: drop-shadow(0px 2px 3px rgba(0,0,0,0.25)); }
+@keyframes flaskLeave { 0% { opacity:1; transform: scale(1) translateY(0); } 60% { opacity:.4; transform: scale(.5) translateY(-70px); } 100% { opacity:0; transform: scale(.15) translateY(-140px); } }
+body.mobile @keyframes flaskLeave { 0% { opacity:1; transform: scale(1) translateY(0); } 60% { opacity:.4; transform: scale(.5) translateY(-50px); } 100% { opacity:0; transform: scale(.15) translateY(-100px); } }
+.flask-leaving { animation: flaskLeave .55s ease forwards; }
+
+/* === TIMER === */
+#timer-area { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 30; }
+body.mobile #timer-area { right: 8px; gap: 4px; }
+#timer-wrap { position:relative; }
+body.desktop #timer-wrap { width:90px; height:90px; }
+body.mobile #timer-wrap { width:64px; height:64px; }
+#timer-svg-el { position:absolute; top:0; left:0; transform:rotate(-90deg); }
+#timer-display { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:white; border-radius:50%; font-weight:900; color:#212121; transition: border-color .4s, color .4s, background-color .4s; box-shadow: 0 4px 18px rgba(0,0,0,.22); }
+body.desktop #timer-display { border:6px solid #4caf50; font-size:30px; box-shadow: 0 4px 18px rgba(0,0,0,.22); }
+body.mobile #timer-display { border:5px solid #4caf50; font-size:22px; box-shadow: 0 3px 12px rgba(0,0,0,.2); }
+#timer-display.warn { border-color:#ff9800; color:#e65100; }
+#timer-display.danger { border-color:#f44336; color:#b71c1c; }
+#timer-display.done { border-color:#9e9e9e; color:#757575; background:#f5f5f5; }
+@keyframes timerBlink { 0% { background:#fff; } 35% { background:#ef9a9a; } 65% { background:#ef5350; } 100%{ background:#fff; } }
+#timer-display.blink { animation: timerBlink .52s ease; }
+#timer-lbl { font-weight:600; text-transform:uppercase; background:rgba(255,255,255,.75); padding:3px 9px; border-radius:10px; color:#546e7a; }
+body.desktop #timer-lbl { font-size:11px; letter-spacing:1px; }
+body.mobile #timer-lbl { font-size:9px; letter-spacing:.5px; padding:2px 7px; border-radius:8px; }
+#score-box { position:absolute; top:14px; right:115px; background:rgba(255,255,255,.88); padding:7px 16px; border-radius:20px; font-weight:700; color:#37474f; box-shadow:0 2px 10px rgba(0,0,0,.15); }
+body.desktop #score-box { font-size:15px; }
+body.mobile #score-box { top:6px; right:8px; font-size:12px; padding:4px 10px; border-radius:14px; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+#progress-box { position:absolute; top:14px; left:50%; transform:translateX(-50%); background:rgba(255,255,255,.88); padding:7px 22px; border-radius:20px; color:#455a64; box-shadow:0 2px 10px rgba(0,0,0,.15); }
+body.desktop #progress-box { font-size:13px; }
+body.mobile #progress-box { top:6px; left:8px; font-size:11px; padding:4px 12px; border-radius:14px; box-shadow:0 2px 6px rgba(0,0,0,.12); transform:none; }
+#formula-board { display: none !important; }
+#task-banner { position: absolute; background: white; font-weight: 700; color: #37474f; z-index: 35; text-align: center; border: 1px solid #e0e0e0; }
+body.desktop #task-banner { bottom: 3%; left: 50%; transform: translateX(-50%); border-radius: 14px; padding: 16px 40px; font-size: 24px; box-shadow: 0 4px 16px rgba(0,0,0,.18); max-width: 90%; white-space: nowrap; }
+body.mobile #task-banner { bottom: 2%; left: 4%; right: 4%; border-radius: 10px; padding: 10px 16px; font-size: 16px; box-shadow: 0 3px 10px rgba(0,0,0,.15); white-space: nowrap; }
+#task-banner span { color: #1565c0; font-weight: 800; }
+
+/* === MODE SELECTOR === */
+#mode-selector { position: absolute; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; z-index: 40; border: 1px solid rgba(255,255,255,.2); transition: box-shadow .2s; }
+body.desktop #mode-selector { bottom: 28%; left: 30px; min-width: 230px; }
+body.desktop #mode-selector:hover { box-shadow: 0 4px 20px rgba(0,0,0,.25); }
+body.mobile #mode-selector { bottom: 30%; left: 8px; background: rgba(0,0,0,0.55); border-radius: 14px; padding: 6px; gap: 5px; min-width: 140px; border: 1px solid rgba(255,255,255,.15); }
+.mode-btn { background: rgba(236,239,241,.95); border: none; font-weight: 700; cursor: pointer; transition: all .2s ease; display: flex; align-items: center; gap: 6px; justify-content: center; white-space: nowrap; }
+body.desktop .mode-btn { padding: 14px 18px; border-radius: 35px; font-size: 15px; }
+body.mobile .mode-btn { padding: 9px 12px; border-radius: 28px; font-size: 12px; gap: 4px; }
+body.desktop .mode-btn:hover { transform: translateX(2px); box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+body.mobile .mode-btn:active { transform: scale(.96); }
+.mode-btn.active { background: linear-gradient(135deg, #4caf50, #2e7d32); color: white; }
+body.desktop .mode-btn.active { box-shadow: 0 2px 12px rgba(76,175,80,.45); }
+body.mobile .mode-btn.active { box-shadow: 0 2px 8px rgba(76,175,80,.4); }
+.mode-btn.voice.active { background: linear-gradient(135deg, #2196f3, #1565c0); }
+body.desktop .mode-btn.voice.active { box-shadow: 0 2px 12px rgba(33,150,243,.45); }
+body.mobile .mode-btn.voice.active { box-shadow: 0 2px 8px rgba(33,150,243,.4); }
+.mode-btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+/* === INPUT === */
+#input-area { position: absolute; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 30; }
+body.desktop #input-area { bottom: 14%; width: 500px; }
+body.mobile #input-area { bottom: 8%; left: 6%; right: 6%; width: auto; transform: none; gap: 8px; }
+#answer-field { width: 100%; font-size: 17px; line-height: 1.6; border: 3px solid #42a5f5; border-radius: 30px; outline: none; background: rgba(255,255,255,.97); text-align: center; transition: border-color .2s, background .2s; white-space: nowrap; overflow: hidden; user-select: text; }
+body.desktop #answer-field { min-height: 52px; padding: 14px 26px; }
+body.mobile #answer-field { min-height: 42px; padding: 10px 18px; font-size: 15px; line-height: 1.5; border-width: 2.5px; border-radius: 22px; }
+#answer-field:focus { border-color: #1e88e5; }
+#answer-field.ok { border-color: #4caf50; background: rgba(200,255,215,.9); }
+#answer-field.bad { border-color: #f44336; background: rgba(255,200,200,.75); }
+#answer-field:empty:before { content: attr(data-placeholder); color: #999; }
+#btn-row { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+body.mobile #btn-row { gap: 8px; }
+#check-btn { font-weight: 700; background: linear-gradient(135deg,#43a047,#2e7d32); color: white; border: none; cursor: pointer; transition: transform .15s; }
+body.desktop #check-btn { padding: 11px 32px; font-size: 16px; border-radius: 25px; }
+body.desktop #check-btn:hover { transform: translateY(-2px); }
+body.mobile #check-btn { padding: 8px 26px; font-size: 14px; border-radius: 20px; }
+body.mobile #check-btn:active { transform: scale(.95); }
+#show-answer-btn { display: none; font-weight: 700; background: linear-gradient(135deg,#ff9800,#f57c00); color: white; border: none; cursor: pointer; transition: transform .15s, opacity .3s; }
+body.desktop #show-answer-btn { padding: 11px 24px; font-size: 15px; border-radius: 25px; box-shadow: 0 3px 10px rgba(255,152,0,.35); }
+body.desktop #show-answer-btn:hover { transform: translateY(-2px); }
+body.mobile #show-answer-btn { padding: 8px 18px; font-size: 13px; border-radius: 20px; box-shadow: 0 2px 8px rgba(255,152,0,.35); }
+body.mobile #show-answer-btn:active { transform: scale(.95); }
+#show-answer-btn.visible { display: inline-block; animation: hintPulse 2.2s infinite ease-in-out; }
+@keyframes hintPulse { 0%,100% { box-shadow: 0 3px 10px rgba(255,152,0,.35); } 50% { box-shadow: 0 3px 18px rgba(255,152,0,.65); } }
+body.mobile #show-answer-btn.visible { animation-name: hintPulseM; }
+@keyframes hintPulseM { 0%,100% { box-shadow: 0 2px 8px rgba(255,152,0,.35); } 50% { box-shadow: 0 2px 14px rgba(255,152,0,.65); } }
+
+/* === VOICE / MISC === */
+#voice-indicator { position: absolute; bottom: 24%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.75); backdrop-filter: blur(12px); color: white; padding: 12px 28px; border-radius: 45px; font-weight: 600; display: flex; align-items: center; gap: 10px; z-index: 40; pointer-events: none; border: 2px solid #4caf50; box-shadow: 0 0 20px rgba(76,175,80,0.4); animation: pulse 1.3s infinite ease-in-out; white-space: nowrap; transition: opacity .2s ease, transform .2s ease; }
+body.desktop #voice-indicator { font-size: 17px; }
+body.mobile #voice-indicator { bottom: 16%; padding: 8px 20px; border-radius: 36px; font-size: 14px; box-shadow: 0 0 16px rgba(76,175,80,0.35); }
+@keyframes pulse { 0%, 100% { opacity: 0.8; transform: translateX(-50%) scale(1); } 50% { opacity: 1; transform: translateX(-50%) scale(1.03); box-shadow: 0 0 28px #4caf50; } }
+#voice-indicator.hidden { display: none; opacity: 0; transform: translateX(-50%) translateY(-10px); }
+body.mobile #voice-indicator.hidden { transform: translateX(-50%) translateY(-8px); }
+#voice-indicator.error { animation: none; background: rgba(220, 20, 60, 0.92); border-color: #ff4444; box-shadow: 0 0 20px #ff4444; }
+body.mobile #voice-indicator.error { box-shadow: 0 0 16px #ff4444; }
+#mic-hint { position: absolute; bottom: 20%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.55); color: #b0bec5; font-weight: 500; padding: 5px 12px; border-radius: 12px; z-index: 39; white-space: nowrap; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+body.desktop #mic-hint { font-size: 11px; }
+body.mobile #mic-hint { bottom: 12%; font-size: 10px; padding: 4px 10px; border-radius: 10px; }
+#mic-hint.visible { opacity: 1; }
+#mic-hint::before { content:''; position:absolute; top:-4px; left:50%; transform:translateX(-50%); border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:5px solid rgba(0,0,0,0.55); }
+body.mobile #mic-hint::before { border-left-width:4px; border-right-width:4px; border-bottom-width:4px; }
+#correct-popup { position: absolute; top: 60%; left: 50%; transform: translate(-50%,-50%) scale(0); background: white; border: 3px solid #4caf50; border-radius: 16px; padding: 20px 50px; font-weight: 800; color: #2e7d32; z-index: 50; box-shadow: 0 10px 40px rgba(76,175,80,.5); transition: transform .28s cubic-bezier(.175,.885,.32,1.275), opacity .28s; opacity: 0; white-space: nowrap; }
+body.desktop #correct-popup { font-size: 26px; }
+body.mobile #correct-popup { top: 50%; border-width: 2.5px; border-radius: 12px; padding: 14px 28px; font-size: 18px; box-shadow: 0 8px 28px rgba(76,175,80,.4); }
+#correct-popup.show { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+.shelf-item { flex-shrink: 0; position: relative; cursor: default; }
+body.desktop .shelf-item { width: 72px; height: 127px; margin-bottom: -6px; }
+body.mobile .shelf-item { width: 46px; height: 82px; margin-bottom: -3px; }
+.shelf-item:hover::after { content: attr(data-name); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.85); color: #fff; font-size: 12px; padding: 5px 10px; border-radius: 6px; white-space: nowrap; z-index: 99; pointer-events: none; }
+@keyframes popIn { from { transform:scale(.4); opacity:0; } to { transform:scale(1); opacity:1; } }
+.shelf-item { animation: popIn .32s ease; }
+.board-row { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 14px; margin-bottom: 8px; border-radius: 10px; transition: all 0.3s; border: 1px solid transparent; }
+body.mobile .board-row { gap: 12px; padding: 10px; margin-bottom: 6px; border-radius: 8px; }
+.board-row.current { background: rgba(255,255,255,0.15); border: 1px dashed rgba(255,255,255,0.4); }
+body.mobile .board-row.current { background: rgba(255,255,255,0.12); border: 1px dashed rgba(255,255,255,0.35); }
+.board-row.solved { background: transparent; border-bottom: 1px solid rgba(255,255,255,.12); }
+body.mobile .board-row.solved { border-bottom: 1px solid rgba(255,255,255,.1); }
+.board-name { font-family: 'Segoe Print', 'Comic Sans MS', cursive; color: #f5f5f5; }
+body.desktop .board-name { font-size: 28px; text-shadow: 2px 2px 4px rgba(0,0,0,.6); }
+body.mobile .board-name { font-size: 20px; text-shadow: 1.5px 1.5px 3px rgba(0,0,0,.5); }
+.board-formula { font-family: 'Courier New', monospace; font-weight: bold; color: #81d4fa; opacity: 0; animation: fadeIn 0.5s forwards; }
+body.desktop .board-formula { font-size: 24px; }
+body.mobile .board-formula { font-size: 17px; }
+@keyframes fadeIn { to { opacity: 1; } }
+.notebook-row { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 6px 20px; min-height: 48px; font-family: 'Segoe Print', cursive; color: #37474f; transition: all 0.3s; }
+body.desktop .notebook-row { font-size: 20px; }
+body.mobile .notebook-row { gap: 10px; padding: 5px 14px; min-height: 38px; font-size: 16px; }
+.notebook-row.current { background: rgba(187,222,251,.4); }
+body.desktop .notebook-row.current { border-top: 2px solid #90caf9; border-bottom: 2px solid #90caf9; }
+body.mobile .notebook-row.current { border-top: 1.5px solid #90caf9; border-bottom: 1.5px solid #90caf9; }
+.notebook-row.solved { background: rgba(200,255,215,.25); }
+body.mobile .notebook-row.solved { background: rgba(200,255,215,.2); }
+.nb-formula { font-family: 'Courier New', monospace; font-weight: bold; color: #1565c0; }
+.nb-name { color: #2e7d32; }
+.nb-arrow { color: #9e9e9e; margin: 0 8px; }
+body.mobile .nb-arrow { margin: 0 6px; }
+
+/* === OVERLAYS === */
+#go-overlay, #stats-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+#go-box, #stats-box { background: white; text-align: center; animation: popIn .42s cubic-bezier(.175,.885,.32,1.275); }
+body.desktop #go-box, body.desktop #stats-box { border-radius: 22px; padding: 44px 52px; max-width: 470px; width: 92%; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+body.mobile #go-box, body.mobile #stats-box { border-radius: 16px; padding: 28px 24px; max-width: 340px; width: 90%; box-shadow: 0 12px 40px rgba(0,0,0,.4); }
+#stats-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+body.desktop #stats-table { font-size: 15px; }
+body.mobile #stats-table { font-size: 13px; margin: 14px 0; }
+#stats-table th, #stats-table td { padding: 10px; border-bottom: 1px solid #eee; text-align: left; }
+body.mobile #stats-table th, body.mobile #stats-table td { padding: 8px; }
+#stats-table th { color: #757575; font-weight: 600; }
+#stats-table td { font-weight: 700; color: #37474f; }
+#stats-emoji, #go-emoji { margin-bottom: 10px; }
+body.desktop #stats-emoji, body.desktop #go-emoji { font-size: 54px; }
+body.mobile #stats-emoji, body.mobile #go-emoji { font-size: 40px; margin-bottom: 8px; }
+#go-title { font-weight: 900; color: #e53935; margin-bottom: 14px; }
+body.desktop #go-title { font-size: 30px; }
+body.mobile #go-title { font-size: 22px; margin-bottom: 10px; }
+#go-answer { font-weight: 700; color: #1565c0; background: #e3f2fd; padding: 10px 22px; border-radius: 10px; display: inline-block; margin-bottom: 20px; max-width: 100%; word-break: break-word; }
+body.mobile #go-answer { font-size: 16px; padding: 8px 16px; border-radius: 8px; margin-bottom: 14px; }
+body.desktop #go-answer { font-size: 21px; }
+#go-score strong { color: #2e7d32; }
+body.desktop #go-score strong { font-size: 28px; }
+body.mobile #go-score strong { font-size: 22px; }
+.go-btn, .go-menu, .go-home { font-weight: 700; color: white; border: none; cursor: pointer; margin: 8px; display: inline-block; text-decoration: none; }
+body.desktop .go-btn, body.desktop .go-menu, body.desktop .go-home { padding: 13px 44px; font-size: 17px; border-radius: 28px; }
+body.mobile .go-btn, body.mobile .go-menu, body.mobile .go-home { padding: 10px 32px; font-size: 14px; border-radius: 22px; margin: 6px; }
+.go-btn { background: linear-gradient(135deg,#1e88e5,#1565c0); }
+.go-menu { background: #607d8b; }
+.go-home { background: linear-gradient(135deg,#ff9800,#f57c00); }
+.stats-title-d { font-weight: 900; color: #37474f; margin-bottom: 14px; }
+body.desktop .stats-title-d { font-size: 26px; }
+body.mobile .stats-title-d { font-size: 20px; margin-bottom: 10px; }
+
+/* Home screen mobile */
+@media (max-width: 480px) {
+  .home-board { padding: 30px 20px; }
+  .home-title { font-size: 26px; }
+  .vbtn { padding: 14px 16px; }
+  .vico { font-size: 30px; }
+  .vttl { font-size: 17px; }
+}
+</style>
+</head>
+<body class="desktop">
+<div id="lab">
+  <!-- ГЛАВНЫЙ ЭКРАН: выбор версии -->
+  <div id="home-screen" style="display:flex">
+    <div class="home-board">
+      <div class="home-title">Добро пожаловать!</div>
+      <div class="home-sub">Выбери версию игры</div>
+      <div class="version-row">
+        <button class="vbtn" onclick="chooseVersion('desktop')">
+          <span class="vico">🖥️</span>
+          <span class="vtxt">
+            <span class="vttl">Десктопная версия</span>
+            <span class="vdsc">Компьютер, ноутбук, планшет</span>
+          </span>
+        </button>
+        <button class="vbtn" onclick="chooseVersion('mobile')">
+          <span class="vico">📱</span>
+          <span class="vtxt">
+            <span class="vttl">Мобильная версия</span>
+            <span class="vdsc">Телефон</span>
+          </span>
+        </button>
+      </div>
+      <div class="home-footer">Номенклатура солей по систематической номенклатуре</div>
+    </div>
+  </div>
+
+  <!-- Главное меню (уровни) -->
+  <div id="menu-screen">
+    <div id="menu-board">
+      <div class="menu-title">Название солей по систематической номенклатуре</div>
+      <div class="menu-sub">ВЫБЕРИ УРОВЕНЬ</div>
+      <button class="level-btn" onclick="prepareStart('easy')">
+        <div class="btn-top"><span class="btn-emoji">🧪</span><span class="btn-label">Простой</span></div>
+        <div class="btn-desc">Только средние соли</div>
+      </button>
+      <button class="level-btn" onclick="prepareStart('medium')">
+        <div class="btn-top"><span class="btn-emoji">🧪</span><span class="btn-label">Средний</span></div>
+        <div class="btn-desc">Средние + кислые соли</div>
+      </button>
+      <button class="level-btn" onclick="prepareStart('hard')">
+        <div class="btn-top"><span class="btn-emoji">🧪</span><span class="btn-label">Сложный</span></div>
+        <div class="btn-desc">Средние, кислые, основные и комплексные</div>
+      </button>
+      <button class="level-btn home-btn" onclick="goToHome()">
+        <div class="btn-top"><span class="btn-emoji">🔙</span><span class="btn-label">Назад (смена версии)</span></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Настройки времени -->
+  <div id="settings-screen">
+    <div id="settings-board">
+      <div class="menu-title">Настройка времени</div>
+      <div class="menu-sub">установите время на ответ</div>
+      <button class="level-btn" onclick="confirmTimeLimit(20)">
+        <div class="btn-top"><span class="btn-emoji">⚡</span><span class="btn-label">20 секунд</span></div>
+        <div class="btn-desc">Для быстрых и точных</div>
+      </button>
+      <button class="level-btn" onclick="confirmTimeLimit(30)">
+        <div class="btn-top"><span class="btn-emoji">⏱️</span><span class="btn-label">30 секунд</span></div>
+        <div class="btn-desc">Стандартный режим</div>
+      </button>
+      <button class="level-btn" onclick="confirmTimeLimit(40)">
+        <div class="btn-top"><span class="btn-emoji">📚</span><span class="btn-label">40 секунд</span></div>
+        <div class="btn-desc">Рекомендовано для изучения</div>
+      </button>
+      <button class="level-btn" onclick="confirmTimeLimit(0)">
+        <div class="btn-top"><span class="btn-emoji">🚫</span><span class="btn-label">Без таймера</span></div>
+        <div class="btn-desc">Режим обучения — доступен показ ответа</div>
+      </button>
+      <button class="level-btn" style="margin-top:8px;" onclick="cancelStart()">
+        <div class="btn-top"><span class="btn-emoji">🔙</span><span class="btn-label">Назад</span></div>
+      </button>
+    </div>
+  </div>
+
+  <div id="formula-board"></div>
+  <div id="lab-zone">
+    <div id="shelves">
+      <div class="shelf-row" id="shelf-0"><div class="shelf-plank"></div></div>
+      <div class="shelf-row" id="shelf-1"><div class="shelf-plank"></div></div>
+      <div class="shelf-row" id="shelf-2"><div class="shelf-plank"></div></div>
+    </div>
+    <div id="flask-stand"></div>
+    <div id="flask-zone"><div id="flask-wrap"></div></div>
+  </div>
+  <div id="board-zone"></div>
+  <div id="notebook-zone"></div>
+  <div id="table-area"><div id="table-top-edge"></div><div id="table-surface"></div></div>
+  <div id="score-box">✅ Верно: <span id="score-cnt">0</span></div>
+  <div id="progress-box">Вопрос <span id="q-cur">1</span> из <span id="q-tot">0</span></div>
+  <div id="timer-area">
+    <div id="timer-wrap">
+      <svg id="timer-svg-el" viewBox="0 0 90 90">
+        <circle cx="45" cy="45" r="38" fill="none" stroke="#e0e0e0" stroke-width="7"/>
+        <circle id="timer-ring" cx="45" cy="45" r="38" fill="none" stroke="#4caf50" stroke-width="7" stroke-dasharray="238.76" stroke-dashoffset="0" stroke-linecap="round"/>
+      </svg>
+      <div id="timer-display"><span id="timer-num">20</span></div>
+    </div>
+    <div id="timer-lbl">секунд</div>
+  </div>
+  <div id="mode-selector">
+    <button id="mode-text-btn" class="mode-btn active">📝 Текстовый ввод</button>
+    <button id="mode-voice-btn" class="mode-btn voice">🎤 Голосовой ввод</button>
+  </div>
+  <div id="input-area">
+    <div id="answer-field" contenteditable="true" spellcheck="false" data-placeholder="Введите ответ…"></div>
+    <div id="btn-row">
+      <button id="check-btn">✓ Проверить</button>
+      <button id="show-answer-btn">💡 Показать ответ</button>
+    </div>
+  </div>
+  <div id="voice-indicator" class="hidden">🎙️ Слушаю...</div>
+  <div id="mic-hint">💡 Разреши доступ к микрофону в левом верхнем углу</div>
+  <div id="correct-popup">✅ Верно!</div>
+  <div id="task-banner">Задание</div>
+
+  <!-- Завершение этапа -->
+  <div id="go-overlay">
+    <div id="go-box">
+      <div id="go-emoji">🎵</div>
+      <div id="go-title">Этап пройден!</div>
+      <div id="go-answer">Отличная работа</div>
+      <div id="go-score">Верно: <strong id="go-score-num">0</strong></div>
+      <button class="go-btn" id="continue-btn">▶️ Продолжить</button>
+      <button class="go-menu" onclick="showMenu()">🏠 В меню</button>
+      <button class="go-home" onclick="goToHome()">🏡 Главная</button>
+    </div>
+  </div>
+
+  <!-- Итоговая статистика -->
+  <div id="stats-overlay">
+    <div id="stats-box">
+      <div id="stats-emoji">📊</div>
+      <div class="stats-title-d" id="stats-title">Результаты уровня</div>
+      <table id="stats-table">
+        <thead><tr><th>Этап</th><th>Верно</th><th>Всего</th></tr></thead>
+        <tbody id="stats-tbody"></tbody>
+      </table>
+      <button class="go-btn" id="stats-continue-btn">▶️ Далее</button>
+      <button class="go-menu" onclick="showMenu()">🏠 В меню</button>
+      <button class="go-home" onclick="goToHome()">🏡 Главная</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// === СОЛИ С УДАРЕНИЯМИ ===
+const SALTS = [
+  { formula:'NaCl', name:'хлори́д на́трия', displayName:'хлори́д на́трия', category:'normal', constantValence:true, valenceValue:1, soluble:true, liquid:'#e3f2fd', lOpacity:'.70' },
+  { formula:'KNO₃', name:'нитра́т ка́лия', displayName:'нитра́т ка́лия', category:'normal', constantValence:true, valenceValue:1, soluble:true, liquid:'#e8f5e9', lOpacity:'.70' },
+  { formula:'Na₂SO₄', name:'сульфа́т на́трия', displayName:'сульфа́т на́трия', category:'normal', constantValence:true, valenceValue:1, soluble:true, liquid:'#e0f2f1', lOpacity:'.70' },
+  { formula:'CaCO₃', name:'карбона́т ка́льция', displayName:'карбона́т ка́льция', category:'normal', constantValence:true, valenceValue:2, soluble:false, solidColor:'#f5f5f5' },
+  { formula:'BaSO₄', name:'сульфа́т ба́рия', displayName:'сульфа́т ба́рия', category:'normal', constantValence:true, valenceValue:2, soluble:false, solidColor:'#ffffff' },
+  { formula:'AgCl', name:'хлори́д серебра́', displayName:'хлори́д серебра́', category:'normal', constantValence:true, valenceValue:1, soluble:false, solidColor:'#f5f5f5' },
+  { formula:'PbS', name:'сульфи́д свинца́(II)', displayName:'сульфи́д свинца́(II)', alt:['сульфид свинца 2'], category:'normal', constantValence:false, valenceValue:2, soluble:false, solidColor:'#212121' },
+  { formula:'CuSO₄', name:'сульфа́т ме́ди(II)', displayName:'сульфа́т ме́ди(II)', alt:['сульфат меди 2'], category:'normal', constantValence:false, valenceValue:2, soluble:true, liquid:'#64b5f6', lOpacity:'.80' },
+  { formula:'FeCl₂', name:'хлори́д желе́за(II)', displayName:'хлори́д желе́за(II)', alt:['хлорид железа 2'], category:'normal', constantValence:false, valenceValue:2, soluble:true, liquid:'#a5d6a7', lOpacity:'.75' },
+  { formula:'FeCl₃', name:'хлори́д желе́за(III)', displayName:'хлори́д желе́за(III)', alt:['хлорид железа 3'], category:'normal', constantValence:false, valenceValue:3, soluble:true, liquid:'#ffcc80', lOpacity:'.80' },
+  { formula:'Zn₃(PO₄)₂', name:'фосфа́т ци́нка', displayName:'фосфа́т ци́нка', category:'normal', constantValence:true, valenceValue:2, soluble:false, solidColor:'#f5f5f5' },
+  { formula:'Al(NO₃)₃', name:'нитра́т алюми́ния', displayName:'нитра́т алюми́ния', category:'normal', constantValence:true, valenceValue:3, soluble:true, liquid:'#e8f5e9', lOpacity:'.65' },
+  { formula:'MgCO₃', name:'карбона́т ма́гния', displayName:'карбона́т ма́гния', category:'normal', constantValence:true, valenceValue:2, soluble:false, solidColor:'#ffffff' },
+  { formula:'K₃PO₄', name:'фосфа́т ка́лия', displayName:'фосфа́т ка́лия', category:'normal', constantValence:true, valenceValue:1, soluble:true, liquid:'#f3e5f5', lOpacity:'.70' },
+  { formula:'Na₂SiO₃', name:'силика́т на́трия', displayName:'силика́т на́трия', category:'normal', constantValence:true, valenceValue:1, soluble:true, liquid:'#d7ccc8', lOpacity:'.70' },
+  { formula:'Ca₃(PO₄)₂', name:'фосфа́т ка́льция', displayName:'фосфа́т ка́льция', category:'normal', constantValence:true, valenceValue:2, soluble:false, solidColor:'#f5f5f5' },
+  { formula:'AgNO₃', name:'нитра́т серебра́', displayName:'нитра́т серебра́', category:'normal', constantValence:true, valenceValue:1, soluble:true, liquid:'#e3f2fd', lOpacity:'.70' },
+  { formula:'Cu(NO₃)₂', name:'нитра́т ме́ди(II)', displayName:'нитра́т ме́ди(II)', alt:['нитрат меди 2'], category:'normal', constantValence:false, valenceValue:2, soluble:true, liquid:'#42a5f5', lOpacity:'.78' },
+  { formula:'Fe₂(SO₄)₃', name:'сульфа́т желе́за(III)', displayName:'сульфа́т желе́за(III)', alt:['сульфат железа 3'], category:'normal', constantValence:false, valenceValue:3, soluble:true, liquid:'#ffb74d', lOpacity:'.80' },
+  { formula:'MnSO₄', name:'сульфа́т ма́рганца(II)', displayName:'сульфа́т ма́рганца(II)', alt:['сульфат марганца 2'], category:'normal', constantValence:false, valenceValue:2, soluble:true, liquid:'#f8bbd0', lOpacity:'.65' },
+  { formula:'BaCO₃', name:'карбона́т ба́рия', displayName:'карбона́т ба́рия', category:'normal', constantValence:true, valenceValue:2, soluble:false, solidColor:'#ffffff' },
+  { formula:'PbCl₂', name:'хлори́д свинца́(II)', displayName:'хлори́д свинца́(II)', alt:['хлорид свинца 2'], category:'normal', constantValence:false, valenceValue:2, soluble:false, solidColor:'#f5f5f5' },
+  { formula:'CuS', name:'сульфи́д ме́ди(II)', displayName:'сульфи́д ме́ди(II)', alt:['сульфид меди 2'], category:'normal', constantValence:false, valenceValue:2, soluble:false, solidColor:'#212121' },
+  { formula:'FeS', name:'сульфи́д желе́за(II)', displayName:'сульфи́д желе́за(II)', alt:['сульфид железа 2'], category:'normal', constantValence:false, valenceValue:2, soluble:false, solidColor:'#333333' },
+  { formula:'Na₂CO₃', name:'карбона́т на́трия', displayName:'карбона́т на́трия', category:'normal', constantValence:true, valenceValue:1, soluble:true, liquid:'#e8f5e9', lOpacity:'.70' },
+  { formula:'KCl', name:'хлори́д ка́лия', displayName:'хлори́д ка́лия', category:'normal', constantValence:true, valenceValue:1, soluble:true, liquid:'#e0f7fa', lOpacity:'.70' },
+  { formula:'MgSO₄', name:'сульфа́т ма́гния', displayName:'сульфа́т ма́гния', category:'normal', constantValence:true, valenceValue:2, soluble:true, liquid:'#f5f5f5', lOpacity:'.65' },
+  { formula:'ZnSO₄', name:'сульфа́т ци́нка', displayName:'сульфа́т ци́нка', category:'normal', constantValence:true, valenceValue:2, soluble:true, liquid:'#e8f5e9', lOpacity:'.65' },
+  { formula:'K₂CrO₄', name:'хрома́т ка́лия', displayName:'хрома́т ка́лия', category:'normal', constantValence:true, valenceValue:1, soluble:true, liquid:'#fff59d', lOpacity:'.70' },
+  { formula:'CrCl₃', name:'хлори́д хро́ма(III)', displayName:'хлори́д хро́ма(III)', alt:['хлорид хрома 3'], category:'normal', constantValence:false, valenceValue:3, soluble:true, liquid:'#a5d6a7', lOpacity:'.75' },
+  { formula:'NaHCO₃', name:'гидрокарбона́т на́трия', displayName:'гидрокарбона́т на́трия', category:'acidic', constantValence:true, valenceValue:1, soluble:true, liquid:'#fff9c4', lOpacity:'.70' },
+  { formula:'Ca(HCO₃)₂', name:'гидрокарбона́т ка́льция', displayName:'гидрокарбона́т ка́льция', category:'acidic', constantValence:true, valenceValue:2, soluble:true, liquid:'#e0f2f1', lOpacity:'.65' },
+  { formula:'KHSO₄', name:'гидросульфа́т ка́лия', displayName:'гидросульфа́т ка́лия', category:'acidic', constantValence:true, valenceValue:1, soluble:true, liquid:'#f1f8e9', lOpacity:'.70' },
+  { formula:'NaHSO₄', name:'гидросульфа́т на́трия', displayName:'гидросульфа́т на́трия', category:'acidic', constantValence:true, valenceValue:1, soluble:true, liquid:'#fff9c4', lOpacity:'.70' },
+  { formula:'NaH₂PO₄', name:'дигидрофосфа́т на́трия', displayName:'дигидрофосфа́т на́трия', category:'acidic', constantValence:true, valenceValue:1, soluble:true, liquid:'#f3e5f5', lOpacity:'.70' },
+  { formula:'Na₂HPO₄', name:'гидрофосфа́т на́трия', displayName:'гидрофосфа́т на́трия', category:'acidic', constantValence:true, valenceValue:1, soluble:true, liquid:'#e8f5e9', lOpacity:'.65' },
+  { formula:'KH₂PO₄', name:'дигидрофосфа́т ка́лия', displayName:'дигидрофосфа́т ка́лия', category:'acidic', constantValence:true, valenceValue:1, soluble:true, liquid:'#f3e5f5', lOpacity:'.70' },
+  { formula:'Mg(HSO₄)₂', name:'гидросульфа́т ма́гния', displayName:'гидросульфа́т ма́гния', category:'acidic', constantValence:true, valenceValue:2, soluble:true, liquid:'#e8f5e9', lOpacity:'.65' },
+  { formula:'Ba(HSO₄)₂', name:'гидросульфа́т ба́рия', displayName:'гидросульфа́т ба́рия', category:'acidic', constantValence:true, valenceValue:2, soluble:true, liquid:'#f5f5f5', lOpacity:'.65' },
+  { formula:'KHSO₃', name:'гидросульфи́т ка́лия', displayName:'гидросульфи́т ка́лия', category:'acidic', constantValence:true, valenceValue:1, soluble:true, liquid:'#e0f7fa', lOpacity:'.70' },
+  { formula:'(CuOH)₂CO₃', name:'гидроксокарбона́т ме́ди(II)', displayName:'гидроксокарбона́т ме́ди(II)', alt:['основный карбонат меди(II)'], category:'basic', constantValence:false, valenceValue:2, soluble:false, solidColor:'#81c784' },
+  { formula:'Mg(OH)Cl', name:'гидроксохлори́д ма́гния', displayName:'гидроксохлори́д ма́гния', alt:['основный хлорид магния'], category:'basic', constantValence:true, valenceValue:2, soluble:false, solidColor:'#ffffff' },
+  { formula:'Al(OH)Cl₂', name:'гидроксохлори́д алюми́ния', displayName:'гидроксохлори́д алюми́ния', alt:['основный хлорид алюминия'], category:'basic', constantValence:true, valenceValue:3, soluble:false, solidColor:'#f5f5f5' },
+  { formula:'Fe(OH)SO₄', name:'гидроксосульфа́т желе́за(III)', displayName:'гидроксосульфа́т желе́за(III)', alt:['основный сульфат железа(III)', 'гидроксосульфат железа три', 'гидроксо сульфат железа 3'], category:'basic', constantValence:false, valenceValue:3, soluble:false, solidColor:'#a1887f' },
+  { formula:'Zn(OH)Cl', name:'гидроксохлори́д ци́нка', displayName:'гидроксохлори́д ци́нка', alt:['основный хлорид цинка'], category:'basic', constantValence:true, valenceValue:2, soluble:false, solidColor:'#ffffff' },
+  { formula:'Cu(OH)NO₃', name:'гидроксонитра́т ме́ди(II)', displayName:'гидроксонитра́т ме́ди(II)', alt:['основный нитрат меди(II)', 'гидроксонитрат меди 2'], category:'basic', constantValence:false, valenceValue:2, soluble:false, solidColor:'#64b5f5' },
+  { formula:'Pb(OH)Cl', name:'гидроксохлори́д свинца́(II)', displayName:'гидроксохлори́д свинца́(II)', alt:['основный хлорид свинца(II)'], category:'basic', constantValence:false, valenceValue:2, soluble:false, solidColor:'#f5f5f5' },
+  { formula:'Fe(OH)Cl₂', name:'гидроксохлори́д желе́за(III)', displayName:'гидроксохлори́д желе́за(III)', alt:['основный хлорид железа(III)'], category:'basic', constantValence:false, valenceValue:3, soluble:false, solidColor:'#ffcc80' },
+  { formula:'Zn(OH)NO₃', name:'гидроксонитра́т ци́нка', displayName:'гидроксонитра́т ци́нка', alt:['основный нитрат цинка'], category:'basic', constantValence:true, valenceValue:2, soluble:false, solidColor:'#f5f5f5' },
+  { formula:'Na₃[Al(OH)₆]', name:'гексагидроксоалюмина́т на́трия', displayName:'гексагидроксоалюмина́т на́трия', category:'complex', constantValence:true, valenceValue:1, soluble:false, solidColor:'#f5f5f5', alt:['гекса гидроксо алюминат натрия', 'гексагидроксо алюминат натрия', 'тетрагидроксоалюминат натрия', 'гидроксоалюминат натрия', 'гидроксокись алюмината натрия', 'тетра гидроксо алюминат натрия', 'тетрагидроксоалюминатнатрия', 'гексагидроксоалюминатнатрия', 'алюминият натрия', 'алюминят натрия'] },
+  { formula:'K₂[Zn(OH)₄]', name:'тетрагидроксоцинка́т ка́лия', displayName:'тетрагидроксоцинка́т ка́лия', category:'complex', constantValence:true, valenceValue:1, soluble:false, solidColor:'#f5f5f5', alt:['тетра гидроксо цинкат калия', 'тетрагидроксо цинкат калия', 'тетра гидроксоцинкат натрия', 'тетрагидроксоцинкат калия', 'гидроксоцинкат натрия', 'гидроксоцинкат калия', 'гидроксокись цинката натрия', 'гидроксокись цинкат натрия', 'тетрагидроксоцинкатнатрия', 'цинкат натрия'] },
+  { formula:'K₃[Fe(CN)₆]', name:'гексацианоферра́т(III) ка́лия', displayName:'гексацианоферра́т(III) ка́лия', category:'complex', constantValence:true, valenceValue:1, soluble:false, solidColor:'#b71c1c', alt:['гекса циано феррат калия 3', 'гексацианоферрат 3 калия', 'гексацианоферрат iii калия'] },
+  { formula:'K₄[Fe(CN)₆]', name:'гексацианоферра́т(II) ка́лия', displayName:'гексацианоферра́т(II) ка́лия', category:'complex', constantValence:true, valenceValue:1, soluble:false, solidColor:'#fbc02d', alt:['гекса циано феррат калия 2', 'гексацианоферрат 2 калия', 'гексацианоферрат ii калия'] }
+];
+const LEVEL_CONFIG = { easy: { categories: ['normal'], label: 'Простой' }, medium: { categories: ['normal', 'acidic'], label: 'Средний' }, hard: { categories: ['normal', 'acidic', 'basic', 'complex'], label: 'Сложный' } };
+const QUESTIONS_PER_SUB = 10;
+const LEVELS_ORDER = ['easy', 'medium', 'hard'];
+const SUBLEVEL_NAMES = ['', '🧪 Название', '📝 Формула', '📖 Смешанный этап'];
+
+let state = {
+  level: 'easy', subLevel: 1, queue: [], idx: 0, score: 0,
+  timer: null, timeLeft: 20, timeLimit: 20, active: false, awaitingMode: true,
+  currentMode: 'text', recognition: null, isListening: false,
+  voiceIndicatorTimeout: null, micPermissionRequested: false,
+  questionType: 'name', showingAnswer: false
+};
+let allScores = { easy: [0,0,0], medium: [0,0,0], hard: [0,0,0] };
+let pendingLevel = 'easy';
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+document.body.addEventListener('click', getAudioCtx, { once: true });
+document.body.addEventListener('touchstart', getAudioCtx, { once: true });
+
+function playRingtone() {
+  try {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, now + i * 0.15);
+      g.gain.linearRampToValueAtTime(0.3, now + i * 0.15 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.5);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + i * 0.15); o.stop(now + i * 0.15 + 0.5);
+    });
+  } catch(e) {}
+}
+
+// === ПЕРЕКЛЮЧЕНИЕ ВЕРСИИ ===
+function chooseVersion(mode) {
+  document.body.classList.remove('desktop', 'mobile');
+  document.body.classList.add(mode);
+  // Обновим размеры/подписи под версию
+  const timerSvg = document.getElementById('timer-svg-el');
+  if (mode === 'mobile') {
+    timerSvg.setAttribute('width', '64'); timerSvg.setAttribute('height', '64');
+    timerSvg.setAttribute('viewBox', '0 0 64 64');
+    timerSvg.querySelector('circle').setAttribute('cx','32'); timerSvg.querySelector('circle').setAttribute('cy','32'); timerSvg.querySelector('circle').setAttribute('r','27');
+    timerSvg.querySelectorAll('circle')[1].setAttribute('cx','32'); timerSvg.querySelectorAll('circle')[1].setAttribute('cy','32'); timerSvg.querySelectorAll('circle')[1].setAttribute('r','27');
+    timerSvg.querySelectorAll('circle')[1].setAttribute('stroke-dasharray','169.65');
+    document.getElementById('score-box').innerHTML = '✅ <span id="score-cnt">0</span>';
+    document.getElementById('progress-box').innerHTML = '<span id="q-cur">1</span>/<span id="q-tot">10</span>';
+    document.getElementById('timer-lbl').textContent = 'сек';
+    document.getElementById('mode-text-btn').innerHTML = '📝 Текст';
+    document.getElementById('mode-voice-btn').innerHTML = '🎤 Голос';
+    document.getElementById('show-answer-btn').innerHTML = '💡 Ответ';
+    document.getElementById('mic-hint').innerHTML = '💡 Разреши доступ к микрофону';
+  } else {
+    timerSvg.setAttribute('width', '90'); timerSvg.setAttribute('height', '90');
+    timerSvg.setAttribute('viewBox', '0 0 90 90');
+    timerSvg.querySelector('circle').setAttribute('cx','45'); timerSvg.querySelector('circle').setAttribute('cy','45'); timerSvg.querySelector('circle').setAttribute('r','38');
+    timerSvg.querySelectorAll('circle')[1].setAttribute('cx','45'); timerSvg.querySelectorAll('circle')[1].setAttribute('cy','45'); timerSvg.querySelectorAll('circle')[1].setAttribute('r','38');
+    timerSvg.querySelectorAll('circle')[1].setAttribute('stroke-dasharray','238.76');
+    document.getElementById('score-box').innerHTML = '✅ Верно: <span id="score-cnt">0</span>';
+    document.getElementById('progress-box').innerHTML = 'Вопрос <span id="q-cur">1</span> из <span id="q-tot">0</span>';
+    document.getElementById('timer-lbl').textContent = 'секунд';
+    document.getElementById('mode-text-btn').innerHTML = '📝 Текстовый ввод';
+    document.getElementById('mode-voice-btn').innerHTML = '🎤 Голосовой ввод';
+    document.getElementById('show-answer-btn').innerHTML = '💡 Показать ответ';
+    document.getElementById('mic-hint').innerHTML = '💡 Разреши доступ к микрофону в левом верхнем углу';
+  }
+  updateTimerUI();
+  document.getElementById('home-screen').style.display = 'none';
+  showMenu();
+}
+
+function goToHome() {
+  document.getElementById('go-overlay').style.display = 'none';
+  document.getElementById('stats-overlay').style.display = 'none';
+  document.getElementById('menu-screen').style.display = 'none';
+  document.getElementById('settings-screen').style.display = 'none';
+  document.getElementById('lab-zone').style.display = 'none';
+  document.getElementById('board-zone').style.display = 'none';
+  document.getElementById('notebook-zone').style.display = 'none';
+  document.getElementById('home-screen').style.display = 'flex';
+  clearInterval(state.timer);
+  stopVoiceListening();
+}
+
+const answerField = document.getElementById('answer-field');
+function getRawText() { 
+  let text = (answerField.textContent || '').trim();
+  text = text.replace(/[\u200B-\u200D\uFEFF]/g, '');
+  return text;
+}
+
+const ELEMENT_MAP = { 'калий':'K','натрий':'Na','марганец':'Mn','хлор':'Cl','бром':'Br','йод':'I','фтор':'F','сера':'S','кислород':'O','водород':'H','азот':'N','углерод':'C','фосфор':'P','кремний':'Si','кальций':'Ca','стронций':'Sr','барий':'Ba','цинк':'Zn','медь':'Cu','железо':'Fe','кобальт':'Co','алюминий':'Al','магний':'Mg','олово':'Sn','свинец':'Pb','серебро':'Ag','золото':'Au','ртуть':'Hg','литий':'Li' };
+const ALL_SYMBOLS = [...new Set(Object.values(ELEMENT_MAP))];
+const SYMBOLS_2 = ALL_SYMBOLS.filter(s => s.length === 2).sort();
+const SYMBOLS_1 = ALL_SYMBOLS.filter(s => s.length === 1).sort();
+
+function correctFormulaCasing(text) {
+   text = text.replace(/[Оо]/g, 'o');
+   let res = ''; let i = 0;
+   while (i < text.length) {
+      if (i + 1 < text.length) {
+         let sub = text.substring(i, i + 2).toLowerCase();
+         if (sub === 'co') { res += 'CO'; i += 2; continue; }
+      }
+      let found = false;
+      if (i + 1 < text.length) {
+         let sub = text.substring(i, i + 2).toLowerCase();
+         for (let sym of SYMBOLS_2) {
+            if (sym.toLowerCase() === sub) { res += sym.charAt(0).toUpperCase() + sym.charAt(1).toLowerCase(); i += 2; found = true; break; }
+         }
+      }
+      if (found) continue;
+      let char = text[i]; let lower = char.toLowerCase();
+      if (lower === 'o') { res += 'O'; i++; found = true; continue; }
+      for (let sym of SYMBOLS_1) {
+         if (sym.toLowerCase() === lower) { res += sym; i++; found = true; break; }
+      }
+      if (found) continue;
+      res += char; i++;
+   }
+   return res;
+}
+
+let isCorrecting = false;
+answerField.addEventListener('input', function() {
+   if (!isFormulaTask() || isCorrecting) return;
+   isCorrecting = true;
+   const sel = window.getSelection();
+   let anchorNode = sel.anchorNode;
+   let anchorOffset = sel.anchorOffset;
+   if (!anchorNode || !answerField.contains(anchorNode)) { isCorrecting = false; return; }
+   const walker = document.createTreeWalker(answerField, NodeFilter.SHOW_TEXT, null, false);
+   let node;
+   while (node = walker.nextNode()) {
+      let original = node.textContent;
+      let corrected = correctFormulaCasing(original);
+      if (original !== corrected) node.textContent = corrected;
+   }
+   try {
+      sel.removeAllRanges();
+      if (answerField.contains(anchorNode)) { sel.collapse(anchorNode, Math.min(anchorOffset, anchorNode.length || anchorOffset)); }
+   } catch(e) {}
+   setTimeout(() => { isCorrecting = false; }, 0);
+});
+answerField.addEventListener('keydown', function(e) {
+  const isFormula = state.subLevel === 2 || (state.subLevel === 3 && state.questionType === 'formula');
+  if (!isFormula) return;
+  if (e.key >= '0' && e.key <= '9') {
+    e.preventDefault();
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    const sub = document.createElement('sub');
+    sub.textContent = e.key;
+    range.insertNode(sub);
+    const zwsp = document.createTextNode('\u200B');
+    sub.parentNode.insertBefore(zwsp, sub.nextSibling);
+    const newRange = document.createRange();
+    newRange.setStartAfter(zwsp);
+    newRange.collapse(true);
+    sel.removeAllRanges(); sel.addRange(newRange);
+    answerField.focus();
+    return;
+  }
+});
+answerField.addEventListener('paste', function(e) {
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+  const isFormula = state.subLevel === 2 || (state.subLevel === 3 && state.questionType === 'formula');
+  if (isFormula) {
+    const processed = text.replace(/([0-9])/g, '<sub>$1</sub>\u200B');
+    document.execCommand('insertHTML', false, processed);
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(answerField);
+    range.collapse(false);
+    sel.removeAllRanges(); sel.addRange(range);
+  } else {
+    document.execCommand('insertText', false, text);
+  }
+});
+answerField.addEventListener('keydown', function(e) {
+   if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); checkAnswer(); }
+});
+
+function shuffle(arr) { const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function getSaltPool(level) { return SALTS.filter(s => !s.category || LEVEL_CONFIG[level].categories.includes(s.category)); }
+function levenshtein(a, b) {
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+  const matrix = Array(b.length + 1).fill().map(() => Array(a.length + 1).fill(0));
+  for (let i = 0; i <= b.length; i++) matrix[i][0] = i;
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      matrix[i][j] = b.charAt(i-1) === a.charAt(j-1) ? matrix[i-1][j-1] : Math.min(matrix[i-1][j-1]+1, matrix[i][j-1]+1, matrix[i-1][j]+1);
+    }
+  }
+  return matrix[b.length][a.length];
+}
+function similarity(s1, s2) {
+  const longer = s1.length > s2.length ? s1 : s2;
+  const shorter = s1.length > s2.length ? s2 : s1;
+  if (longer.length === 0) return 1.0;
+  return (longer.length - levenshtein(longer, shorter)) / longer.length;
+}
+function canonical(s) {
+  if (!s) return '';
+  let str = s.toLowerCase().trim();
+  str = str.replace(/\u0301/g, '').replace(/[\(\)\[\]\-,\.\/]/g, ' ');
+  str = str.replace(/\s+/g, ' ');
+  const fixes = [
+    ['гидроксид','гидроксо'],['гидроксокись','гидроксо'],['гидрокси','гидроксо'],
+    ['натрика','натрия'],['натриа','натрия'],['натриум','натрия'],
+    ['алюминят','алюминат'],['алюминият','алюминат'],['калят','калия'],
+    ['мидри','меди'],['миди','меди'],['свенца','свинца'],
+    ['гидра','гидро'],['гидр о','гидро'],
+    ['гидроксихлор','гидроксохлор'],['гидроксикарбонат','гидроксокарбонат'],
+    ['тетра гидроксо','тетрагидроксо'],['гекса гидроксо','гексагидроксо'],
+  ];
+  for (let [from, to] of fixes) { str = str.replace(new RegExp(from, 'g'), to); }
+  str = str.replace(/\s+/g, '');
+  str = str.replace(/десять/g,'10').replace(/восемь/g,'8').replace(/семь/g,'7')
+           .replace(/шесть/g,'6').replace(/пять/g,'5').replace(/четыре/g,'4')
+           .replace(/три/g,'3').replace(/два/g,'2').replace(/один/g,'1')
+           .replace(/viii/g,'8').replace(/vii/g,'7').replace(/vi/g,'6')
+           .replace(/ix/g,'9').replace(/iv/g,'4').replace(/iii/g,'3').replace(/ii/g,'2');
+  return str;
+}
+function normalizeFormula(str) {
+  if(!str) return '';
+  let s = str.trim();
+  s = s.replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, '');
+  const sub={'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9'};
+  for(let k in sub) s = s.split(k).join(sub[k]);
+  s = s.replace(/[\[\]\(\)\{\}]/g, '');
+  return s.toLowerCase();
+}
+function extractValence(text) {
+  if (!text) return null;
+  const str = text.toLowerCase().trim();
+  const romanPattern = /\((i{1,3}|iv|vi{0,3}|ix)\)/i;
+  const romanMatch = str.match(romanPattern);
+  if (romanMatch) {
+    const roman = romanMatch[1].toUpperCase();
+    const romanToNum = { 'I':1, 'II':2, 'III':3, 'IV':4, 'V':5, 'VI':6, 'VII':7, 'VIII':8, 'IX':9 };
+    return romanToNum[roman] || null;
+  }
+  const arabicPattern = /(железа|меди|свинца|марганца|хрома)\s*[\(\s]*([2-8])/i;
+  const arabicMatch = str.match(arabicPattern);
+  if (arabicMatch) return parseInt(arabicMatch[2]);
+  const wordNums = { 'один':1, 'два':2, 'три':3, 'четыре':4, 'пять':5, 'шесть':6, 'семь':7, 'восемь':8 };
+  for (let [word, num] of Object.entries(wordNums)) {
+    if (new RegExp(`(железа|меди|свинца|марганца|хрома)\\s+${word}`, 'i').test(str)) return num;
+  }
+  return null;
+}
+function isNameCorrect(input, salt) {
+  const cIn = canonical(input); 
+  if(!cIn) return false;
+  const baseName = canonical(salt.name);
+  const baseAlts = (salt.alt || []).map(a => canonical(a));
+  const allBase = [baseName, ...baseAlts];
+  if(allBase.includes(cIn)) return true;
+  if (state.currentMode === 'voice' && state.level === 'hard' && (salt.category === 'complex' || salt.category === 'basic')) {
+    const expectedValence = salt.valenceValue;
+    const needsValence = !salt.constantValence;
+    const inputValence = extractValence(input);
+    if (needsValence && inputValence === null) return false;
+    if (!needsValence && inputValence !== null) return false;
+    if (inputValence !== null && inputValence !== expectedValence) return false;
+    for (let base of allBase) { if (similarity(cIn, base) > 0.75) return true; }
+  }
+  return false;
+}
+function buildQueue(level) {
+  const pool = getSaltPool(level);
+  if (level === 'hard' && pool.length >= 10) {
+    const basic = pool.filter(s => s.category === 'basic');
+    const others = pool.filter(s => s.category !== 'basic');
+    const chosenBasic = shuffle(basic).slice(0, 2);
+    const remaining = shuffle([...others, ...basic.slice(2)]);
+    const chosenRest = remaining.slice(0, 8);
+    return shuffle([...chosenBasic, ...chosenRest]);
+  }
+  return shuffle(pool).slice(0, QUESTIONS_PER_SUB);
+}
+const NUM_MAP = {'один':'1','два':'2','три':'3','четыре':'4','пять':'5','шесть':'6','семь':'7','восемь':'8','девять':'9','десять':'10'};
+function voiceToFormula(text) {
+  let t = text.toLowerCase().trim();
+  for(let [word, sym] of Object.entries(ELEMENT_MAP)) t = t.replace(new RegExp(`\\b${word}\\b`, 'g'), sym);
+  for(let [word, num] of Object.entries(NUM_MAP)) t = t.replace(new RegExp(`\\b${word}\\b`, 'g'), num);
+  return t.replace(/[\s\(\)\[\]\-]/g, '');
+}
+function isFormulaTask() { return state.subLevel === 2 || (state.subLevel === 3 && state.questionType === 'formula'); }
+
+function setSubLevelUI() {
+  const lab = document.getElementById('lab-zone');
+  const board = document.getElementById('board-zone');
+  const notebook = document.getElementById('notebook-zone');
+  const banner = document.getElementById('task-banner');
+  lab.style.display = 'none'; board.style.display = 'none'; notebook.style.display = 'none';
+  board.innerHTML = ''; notebook.innerHTML = '';
+  const isMobile = document.body.classList.contains('mobile');
+  if(state.subLevel === 1) {
+    lab.style.display = 'block';
+    document.querySelectorAll('.shelf-item').forEach(e=>e.remove());
+    const w = isMobile ? 160 : 240, h = isMobile ? 24 : 36;
+    document.getElementById('flask-stand').innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 240 36"><ellipse cx="120" cy="30" rx="117" ry="6" fill="rgba(0,0,0,.12)"/><ellipse cx="120" cy="18" rx="105" ry="7.5" fill="rgba(0,0,0,.06)"/><rect x="15" y="9" width="210" height="15" rx="6" fill="#757575" stroke="#616161" stroke-width=".7"/><rect x="15" y="9" width="210" height="7.5" rx="3.75" fill="#9e9e9e"/><rect x="18" y="10.5" width="204" height="3" rx="1.5" fill="rgba(255,255,255,.18)"/></svg>`;
+    banner.innerHTML = isMobile ? 'Определи <span>название соли</span>' : 'Определи <span>название соли</span> по формуле';
+    answerField.setAttribute('data-placeholder', isMobile ? 'Введите название…' : 'Введите название соли…');
+  } else if(state.subLevel === 2) {
+    board.style.display = 'block';
+    banner.innerHTML = isMobile ? 'Напиши <span>формулу</span>' : 'Напиши <span>формулу</span> по названию';
+    answerField.setAttribute('data-placeholder', 'Введи формулу…');
+  } else {
+    notebook.style.display = 'block';
+    if (isMobile) {
+      const spacer = document.createElement('div'); spacer.className = 'nb-spacer'; notebook.appendChild(spacer);
+    }
+    answerField.setAttribute('data-placeholder', 'Введи ответ…');
+  }
+  document.getElementById('q-cur').textContent = 1;
+  document.getElementById('q-tot').textContent = QUESTIONS_PER_SUB;
+}
+
+function updateBannerForNotebook(isNameTask) {
+  if(state.subLevel === 3) {
+    const banner = document.getElementById('task-banner');
+    const isMobile = document.body.classList.contains('mobile');
+    banner.innerHTML = isNameTask
+      ? (isMobile ? 'Определи <span>название соли</span>' : 'Определи <span>название соли</span> по формуле')
+      : (isMobile ? 'Напиши <span>формулу</span>' : 'Напиши <span>формулу</span> по названию');
+    answerField.setAttribute('data-placeholder', isNameTask ? (isMobile?'Введи название…':'Введи название соли…') : 'Введи формулу…');
+  }
+}
+
+function updateVoiceButtonState() {
+  const btn = document.getElementById('mode-voice-btn');
+  if(isFormulaTask()) {
+    btn.disabled = true;
+    btn.title = '🔇 Для формул доступен только текстовый ввод';
+    if(state.currentMode === 'voice') {
+      state.currentMode = 'text';
+      document.getElementById('mode-text-btn').classList.add('active');
+      btn.classList.remove('active');
+      stopVoiceListening();
+    }
+  } else { btn.disabled = false; btn.title = ''; }
+}
+
+function getCirc() { return document.body.classList.contains('mobile') ? 2*Math.PI*27 : 2*Math.PI*38; }
+
+function updateTimerUI() {
+  const d = document.getElementById('timer-display');
+  const r = document.getElementById('timer-ring');
+  const numEl = document.getElementById('timer-num');
+  if (state.timeLimit === 0) {
+     numEl.textContent = '∞';
+     r.style.strokeDashoffset = 0;
+     r.style.stroke = '#4caf50';
+     d.classList.remove('warn','danger','done');
+     d.style.borderColor = '#4caf50';
+     return;
+  }
+  numEl.textContent = state.timeLeft;
+  d.classList.remove('warn','danger','done');
+  d.style.borderColor = '';
+  if(state.timeLeft <= 0){ 
+    d.classList.add('done'); 
+    r.style.strokeDashoffset = getCirc(); 
+    return; 
+  }
+  const total = state.timeLimit;
+  const fraction = 1 - (state.timeLeft / total);
+  r.style.strokeDashoffset = getCirc() * fraction;
+  const warnThreshold = Math.max(total * 0.4, 5); 
+  const dangerThreshold = Math.max(total * 0.25, 3); 
+  if (state.timeLeft <= dangerThreshold) { d.classList.add('danger'); r.style.stroke = '#f44336'; }
+  else if (state.timeLeft <= warnThreshold) { d.classList.add('warn'); r.style.stroke = '#ff9800'; }
+  else { r.style.stroke = '#4caf50'; }
+}
+
+function startTimer() { 
+  clearInterval(state.timer);
+  if (state.timeLimit === 0) { updateTimerUI(); return; }
+  state.timeLeft = state.timeLimit; 
+  updateTimerUI(); 
+  state.timer = setInterval(()=>{ 
+    state.timeLeft--; 
+    updateTimerUI(); 
+    if(state.timeLeft<=0){ clearInterval(state.timer); doGameOver(); } 
+  }, 1000); 
+}
+
+// === КНОПКА "ПОКАЗАТЬ ОТВЕТ" ===
+function updateShowAnswerButton() {
+  const btn = document.getElementById('show-answer-btn');
+  if (!btn) return;
+  if (state.timeLimit === 0 && state.active && !state.showingAnswer) {
+    btn.classList.add('visible');
+  } else {
+    btn.classList.remove('visible');
+  }
+}
+function showCorrectAnswer() {
+  if (state.timeLimit !== 0) return;
+  if (!state.active) return;
+  if (state.idx >= state.queue.length) return;
+  state.showingAnswer = true;
+  state.active = false;
+  clearInterval(state.timer);
+  stopVoiceListening();
+  const salt = state.queue[state.idx];
+  const isNameTask = !isFormulaTask();
+  if (state.currentMode === 'text' || isFormulaTask()) {
+    document.getElementById('input-area').style.display = 'flex';
+    if (isNameTask) {
+      answerField.innerHTML = salt.displayName;
+    } else {
+      answerField.innerHTML = salt.formula.replace(/([0-9])/g, '<sub>$1</sub>');
+    }
+    answerField.classList.remove('bad');
+    answerField.classList.add('ok');
+  }
+  if(state.subLevel === 2) {
+    const row = document.querySelector('#board-zone .board-row.current');
+    if(row){ row.classList.remove('current'); row.classList.add('solved'); const f=document.createElement('span'); f.className='board-formula'; f.textContent=salt.formula; row.appendChild(f); }
+  } else if(state.subLevel === 3) {
+    const c = document.querySelector('#notebook-zone .notebook-row.current');
+    if(c){ c.classList.remove('current'); c.classList.add('solved');
+      c.innerHTML = isNameTask ? `<span class="nb-formula">${salt.formula}</span><span class="nb-arrow">→</span><span class="nb-name">${salt.displayName}</span>` : `<span class="nb-name">${salt.displayName}</span><span class="nb-arrow">→</span><span class="nb-formula">${salt.formula}</span>`;
+    }
+  }
+  document.getElementById('show-answer-btn').classList.remove('visible');
+  setTimeout(() => { doGameOver(); }, 2200);
+}
+
+let svgCounter = 0;
+function makePowderGrains(c, cx, bottomY, height, scale) {
+  let grains = '';
+  const topY = bottomY - height * scale;
+  const width = 85 * scale;
+  const count = document.body.classList.contains('mobile') ? 120 : 180;
+  for (let i = 0; i < count; i++) {
+    const x = cx + (Math.random() - 0.5) * width;
+    const y = topY + Math.random() * height * scale;
+    const r = (0.8 + Math.random() * 2.5) * scale;
+    grains += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${c}" opacity="${0.85 + Math.random() * 0.15}"/>`;
+  }
+  return grains;
+}
+
+function makeFlask(salt, small=false) {
+  const id = 'fl'+(++svgCounter);
+  const c = salt.solidColor;
+  const isInsoluble = salt.soluble === false;
+  const isMobile = document.body.classList.contains('mobile');
+
+  if(!small) {
+    if (isMobile) {
+      const powderFlatY = 115, powderPeakY = 96, powderBottomY = 156;
+      const controlY = 2 * powderPeakY - powderFlatY;
+      const powderPath = `M 14,${powderFlatY} Q 53,${controlY} 92,${powderFlatY} L 92,${powderBottomY} L 14,${powderBottomY} Z`;
+      const content = isInsoluble
+        ? `<g clip-path="url(#${id}c)"><clipPath id="${id}powderClip"><path d="${powderPath}"/></clipPath><path d="${powderPath}" fill="${c}" opacity="0.94"/><g clip-path="url(#${id}powderClip)">${makePowderGrains(c, 53, powderBottomY, powderBottomY - powderPeakY, 1.3)}</g></g>`
+        : `<rect x="0" y="97" width="106" height="59" fill="url(#${id}l)" clip-path="url(#${id}c)" opacity="${salt.lOpacity}"/><line x1="14" y1="97" x2="92" y2="97" stroke="rgba(255,255,255,.4)" stroke-width="1.5" clip-path="url(#${id}c)"/>`;
+      const fSize = salt.formula.length > 10 ? 10 : salt.formula.length > 7 ? 12 : 14;
+      return `<svg width="106" height="197" viewBox="0 0 106 197">
+        <defs>
+          <linearGradient id="${id}g" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="rgba(155,200,235,.18)"/><stop offset="28%" stop-color="rgba(225,245,255,.58)"/>
+            <stop offset="68%" stop-color="rgba(200,230,250,.38)"/><stop offset="100%" stop-color="rgba(145,195,225,.18)"/>
+          </linearGradient>
+          <linearGradient id="${id}l" x1="0%" y1="0%" x2="5%" y2="100%">
+            <stop offset="0%" stop-color="${salt.liquid}" stop-opacity=".65"/>
+            <stop offset="100%" stop-color="${salt.liquid}" stop-opacity="${salt.lOpacity}"/>
+          </linearGradient>
+          <clipPath id="${id}c"><path d="M25,156 Q12,156 12,142 L12,54 Q12,42 25,42 L81,42 Q94,42 94,54 L94,142 Q94,156 81,156 Z"/></clipPath>
+        </defs>
+        <path d="M25,156 Q12,156 12,142 L12,54 Q12,42 25,42 L81,42 Q94,42 94,54 L94,142 Q94,156 81,156 Z" fill="url(#${id}g)" stroke="rgba(110,165,210,.65)" stroke-width="2"/>
+        <rect x="37" y="22" width="32" height="22" rx="3" fill="url(#${id}g)" stroke="rgba(110,165,210,.65)" stroke-width="1.8"/>
+        ${content}
+        <path d="M42,26 L42,129" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-linecap="round"/>
+        <rect x="34" y="9" width="38" height="15" rx="5" fill="#3d3d50" stroke="#2a2a3a" stroke-width="1.2"/>
+        <rect x="37" y="6" width="32" height="7" rx="3.5" fill="#2f2f42" stroke="#1e1e2e" stroke-width="1"/>
+        <rect x="18" y="109" width="70" height="40" rx="6" fill="white" opacity=".95" stroke="#ddd" stroke-width="1.2"/>
+        <text x="53" y="134" font-family="'Courier New',monospace" font-weight="bold" font-size="${fSize}" fill="#1a1a3e" text-anchor="middle">${salt.formula}</text>
+      </svg>`;
+    } else {
+      const powderFlatY = 172, powderPeakY = 142, powderBottomY = 246;
+      const controlY = 2 * powderPeakY - powderFlatY;
+      const powderPath = `M 22,${powderFlatY} Q 81,${controlY} 140,${powderFlatY} L 140,${powderBottomY} L 22,${powderBottomY} Z`;
+      const content = isInsoluble
+        ? `<g clip-path="url(#${id}c)"><clipPath id="${id}powderClip"><path d="${powderPath}"/></clipPath><path d="${powderPath}" fill="${c}" opacity="0.94"/><g clip-path="url(#${id}powderClip)">${makePowderGrains(c, 81, powderBottomY, powderBottomY - powderPeakY, 1.95)}</g></g>`
+        : `<rect x="0" y="144" width="162" height="108" fill="url(#${id}l)" clip-path="url(#${id}c)" opacity="${salt.lOpacity}"/><line x1="22" y1="144" x2="140" y2="144" stroke="rgba(255,255,255,.45)" stroke-width="2.25" clip-path="url(#${id}c)"/>`;
+      const fSize = salt.formula.length>8?16:19;
+      return `<svg width="162" height="297" viewBox="0 0 162 297">
+        <defs>
+          <linearGradient id="${id}g" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="rgba(155,200,235,.18)"/><stop offset="28%" stop-color="rgba(225,245,255,.58)"/>
+            <stop offset="68%" stop-color="rgba(200,230,250,.38)"/><stop offset="100%" stop-color="rgba(145,195,225,.18)"/>
+          </linearGradient>
+          <linearGradient id="${id}l" x1="0%" y1="0%" x2="5%" y2="100%">
+            <stop offset="0%" stop-color="${salt.liquid}" stop-opacity=".65"/>
+            <stop offset="100%" stop-color="${salt.liquid}" stop-opacity="${salt.lOpacity}"/>
+          </linearGradient>
+          <clipPath id="${id}c"><path d="M39,246 Q19,246 19,222 L19,81 Q19,63 39,63 L123,63 Q143,63 143,81 L143,222 Q143,246 123,246 Z"/></clipPath>
+        </defs>
+        <path d="M39,246 Q19,246 19,222 L19,81 Q19,63 39,63 L123,63 Q143,63 143,81 L143,222 Q143,246 123,246 Z" fill="url(#${id}g)" stroke="rgba(110,165,210,.65)" stroke-width="2.7"/>
+        <rect x="57" y="33" width="48" height="33" rx="4.5" fill="url(#${id}g)" stroke="rgba(110,165,210,.65)" stroke-width="2.4"/>
+        ${content}
+        <path d="M64,39 L64,195" stroke="rgba(255,255,255,.42)" stroke-width="6" stroke-linecap="round"/>
+        <path d="M75,39 L75,93" stroke="rgba(255,255,255,.22)" stroke-width="3" stroke-linecap="round"/>
+        <rect x="51" y="13" width="60" height="22" rx="7.5" fill="#3d3d50" stroke="#2a2a3a" stroke-width="1.5"/>
+        <rect x="57" y="9" width="48" height="10.5" rx="5.25" fill="#2f2f42" stroke="#1e1e2e" stroke-width="1.2"/>
+        <rect x="27" y="162" width="108" height="60" rx="9" fill="white" opacity=".94" stroke="#ddd" stroke-width="1.5"/>
+        <text x="81" y="199" font-family="'Courier New',monospace" font-weight="bold" font-size="${fSize}" fill="#1a1a3e" text-anchor="middle">${salt.formula}</text>
+      </svg>`;
+    }
+  } else {
+    if (isMobile) {
+      const smallPowderFlatY = 52, smallPowderPeakY = 44, smallPowderBottomY = 62;
+      const smallControlY = 2 * smallPowderPeakY - smallPowderFlatY;
+      const smallPowderPath = `M 5,${smallPowderFlatY} Q 18,${smallControlY} 32,${smallPowderFlatY} L 32,${smallPowderBottomY} L 5,${smallPowderBottomY} Z`;
+      const smallContent = isInsoluble
+        ? `<g clip-path="url(#${id}sc)"><clipPath id="${id}smallPowderClip"><path d="${smallPowderPath}"/></clipPath><path d="${smallPowderPath}" fill="${c}" opacity="0.94"/><g clip-path="url(#${id}smallPowderClip)">${makePowderGrains(c, 18, smallPowderBottomY, smallPowderBottomY - smallPowderPeakY, 0.5)}</g></g>`
+        : `<rect x="0" y="36" width="37" height="26" fill="${salt.liquid}" opacity="${salt.lOpacity}" clip-path="url(#${id}sc)"/>`;
+      const sSize = salt.formula.length > 10 ? 5.5 : salt.formula.length > 7 ? 6.5 : 7.5;
+      return `<svg width="46" height="82" viewBox="0 0 37 67">
+        <defs><clipPath id="${id}sc"><path d="M8,56 Q3,56 3,49 L3,18 Q3,13 8,13 L29,13 Q34,13 34,18 L34,49 Q34,56 29,56 Z"/></clipPath></defs>
+        <path d="M8,56 Q3,56 3,49 L3,18 Q3,13 8,13 L29,13 Q34,13 34,18 L34,49 Q34,56 29,56 Z" fill="rgba(200,228,248,.38)" stroke="rgba(110,165,210,.65)" stroke-width="1.4"/>
+        <rect x="12" y="6" width="13" height="9" rx="1.5" fill="rgba(200,228,248,.38)" stroke="rgba(110,165,210,.65)" stroke-width="1.2"/>
+        ${smallContent}
+        <path d="M12,9 L12,47" stroke="rgba(255,255,255,.3)" stroke-width="2.5" stroke-linecap="round" clip-path="url(#${id}sc)"/>
+        <rect x="10" y="2" width="17" height="5" rx="2.5" fill="#3d3d50"/>
+        <rect x="8" y="44" width="21" height="14" rx="2.5" fill="white" opacity="0.96" stroke="#ccc" stroke-width="0.5"/>
+        <text x="18" y="54" font-family="'Courier New',monospace" font-weight="bold" font-size="${sSize}" fill="#1a1a3e" text-anchor="middle">${salt.formula}</text>
+      </svg>`;
+    } else {
+      const smallPowderFlatY = 78, smallPowderPeakY = 66, smallPowderBottomY = 93;
+      const smallControlY = 2 * smallPowderPeakY - smallPowderFlatY;
+      const smallPowderPath = `M 7,${smallPowderFlatY} Q 28,${smallControlY} 50,${smallPowderFlatY} L 50,${smallPowderBottomY} L 7,${smallPowderBottomY} Z`;
+      const smallContent = isInsoluble
+        ? `<g clip-path="url(#${id}sc)"><clipPath id="${id}smallPowderClip"><path d="${smallPowderPath}"/></clipPath><path d="${smallPowderPath}" fill="${c}" opacity="0.94"/><g clip-path="url(#${id}smallPowderClip)">${makePowderGrains(c, 28, smallPowderBottomY, smallPowderBottomY - smallPowderPeakY, 0.75)}</g></g>`
+        : `<rect x="0" y="54" width="57" height="39" fill="${salt.liquid}" opacity="${salt.lOpacity}" clip-path="url(#${id}sc)"/>`;
+      return `<svg width="72" height="127" viewBox="0 0 57 102">
+        <defs><clipPath id="${id}sc"><path d="M12,87 Q4,87 4,75 L4,27 Q4,19 12,19 L45,19 Q53,19 53,27 L53,75 Q53,87 45,87 Z"/></clipPath></defs>
+        <path d="M12,87 Q4,87 4,75 L4,27 Q4,19 12,19 L45,19 Q53,19 53,27 L53,75 Q53,87 45,87 Z" fill="rgba(200,228,248,.38)" stroke="rgba(110,165,210,.65)" stroke-width="2"/>
+        <rect x="19" y="9" width="18" height="13.5" rx="2.25" fill="rgba(200,228,248,.38)" stroke="rgba(110,165,210,.65)" stroke-width="1.8"/>
+        ${smallContent}
+        <path d="M18,13 L18,72" stroke="rgba(255,255,255,.35)" stroke-width="3.75" stroke-linecap="round" clip-path="url(#${id}sc)"/>
+        <rect x="15" y="3" width="27" height="7.5" rx="3.75" fill="#3d3d50"/>
+        <rect x="12" y="66" width="33" height="21" rx="3.75" fill="white" opacity="0.96" stroke="#ccc" stroke-width="0.75"/>
+        <text x="28" y="81" font-family="'Courier New',monospace" font-weight="bold" font-size="8.25" fill="#1a1a3e" text-anchor="middle">${salt.formula}</text>
+      </svg>`;
+    }
+  }
+}
+
+function loadQuestion() {
+  if(state.idx >= state.queue.length) { completeSubLevel(); return; }
+  const salt = state.queue[state.idx];
+  state.awaitingMode = true; state.active = false; state.showingAnswer = false;
+  answerField.innerHTML = ''; answerField.className = '';
+  document.getElementById('voice-indicator').classList.add('hidden');
+  document.getElementById('mic-hint').classList.remove('visible');
+  document.getElementById('input-area').style.display = 'none';
+  document.getElementById('show-answer-btn').classList.remove('visible');
+  stopVoiceListening(); startTimer();
+  if(state.subLevel === 1) {
+    document.getElementById('flask-wrap').innerHTML = makeFlask(salt, false);
+    document.getElementById('flask-wrap').classList.remove('flask-leaving');
+    document.getElementById('flask-wrap').style.opacity = '1';
+  } else if(state.subLevel === 2) {
+    const row = document.createElement('div'); row.className = 'board-row current';
+    row.innerHTML = `<span class="board-name">${salt.displayName}</span>`;
+    document.getElementById('board-zone').appendChild(row); document.getElementById('board-zone').scrollTop = 99999;
+  } else {
+    const isNameTask = Math.random() > 0.5; state.questionType = isNameTask ? 'name' : 'formula';
+    updateBannerForNotebook(isNameTask); updateVoiceButtonState();
+    const row = document.createElement('div'); row.className = 'notebook-row current';
+    row.innerHTML = isNameTask ? `<span class="nb-formula">${salt.formula}</span><span class="nb-arrow">→</span><span style="color:#999">?</span>` : `<span class="nb-name">${salt.displayName}</span><span class="nb-arrow">→</span><span style="color:#999">?</span>`;
+    document.getElementById('notebook-zone').appendChild(row); document.getElementById('notebook-zone').scrollTop = 99999;
+  }
+  document.getElementById('mode-text-btn').classList.toggle('active', state.currentMode==='text');
+  document.getElementById('mode-voice-btn').classList.toggle('active', state.currentMode==='voice');
+  startQuestion();
+}
+
+function startQuestion() {
+  state.awaitingMode = false; state.active = true; updateVoiceButtonState();
+  if(state.currentMode === 'text' || isFormulaTask()) {
+    document.getElementById('input-area').style.display = 'flex'; setTimeout(()=>answerField.focus(), 50);
+  } else {
+    document.getElementById('input-area').style.display = 'none';
+    document.getElementById('voice-indicator').innerHTML = '🎙️ Слушаю...';
+    document.getElementById('voice-indicator').classList.remove('error','hidden');
+    document.getElementById('mic-hint').classList.add('visible');
+    if(!state.recognition && !state.micPermissionRequested){ initSpeechRecognition(); state.micPermissionRequested = true; }
+    startVoiceListening();
+  }
+  updateShowAnswerButton();
+}
+
+function checkAnswer() {
+  if(state.idx >= state.queue.length) return;
+  const salt = state.queue[state.idx]; const val = getRawText();
+  if (!val || val.replace(/\s/g, '').length === 0) return;
+  const isNameTask = !isFormulaTask(); let correct = false;
+  try { correct = isNameTask ? isNameCorrect(val, salt) : normalizeFormula(val) === normalizeFormula(salt.formula); } catch (e) { console.error(e); }
+  if(correct) doCorrect(); else doWrong(val);
+}
+
+function doCorrect() {
+  state.active = false; clearInterval(state.timer); state.timeLeft = 0; updateTimerUI();
+  const salt = state.queue[state.idx]; state.score++;
+  document.getElementById('score-cnt').textContent = state.score;
+  document.getElementById('q-cur').textContent = state.idx + 1;
+  const popup = document.getElementById('correct-popup');
+  popup.innerHTML = `✅ Верно! &nbsp;<strong>${salt.displayName}</strong>`; 
+  popup.classList.add('show');
+  if(state.subLevel === 1) { document.getElementById('flask-wrap').classList.add('flask-leaving'); putOnShelf(salt, state.idx); } 
+  else if(state.subLevel === 2) {
+    const row = document.querySelector('#board-zone .board-row.current');
+    if(row){ row.classList.remove('current'); row.classList.add('solved'); const f=document.createElement('span'); f.className='board-formula'; f.textContent=salt.formula; row.appendChild(f); }
+  } else {
+    const c = document.querySelector('#notebook-zone .notebook-row.current'); 
+    if(c){ c.classList.remove('current'); c.classList.add('solved');
+      c.innerHTML = state.questionType==='name' ? `<span class="nb-formula">${salt.formula}</span><span class="nb-arrow">→</span><span class="nb-name">${salt.displayName}</span>` : `<span class="nb-name">${salt.displayName}</span><span class="nb-arrow">→</span><span class="nb-formula">${salt.formula}</span>`;
+    }
+  }
+  setTimeout(()=>{ popup.classList.remove('show'); state.idx++; loadQuestion(); }, 1100);
+}
+
+function doWrong(recognizedText) {
+  if(state.awaitingMode) return;
+  const d = document.getElementById('timer-display'); d.classList.remove('blink'); void d.offsetWidth; d.classList.add('blink');
+  if(state.currentMode==='voice' && !isFormulaTask()) {
+    const v = document.getElementById('voice-indicator'); 
+    if(state.voiceIndicatorTimeout) clearTimeout(state.voiceIndicatorTimeout);
+    v.classList.add('error'); v.innerHTML = `❌ "${recognizedText||'??'}"`;
+    state.voiceIndicatorTimeout = setTimeout(()=>{ if(v && state.active){ v.classList.remove('error'); v.innerHTML='🎙️ Слушаю...'; } }, 1500);
+  } else {
+    if(document.getElementById('input-area').style.display!=='none'){ 
+      answerField.classList.add('bad'); 
+      setTimeout(()=>{ answerField.classList.remove('bad'); answerField.innerHTML=''; answerField.focus(); }, 520); 
+    }
+  }
+}
+
+function putOnShelf(salt, idx) {
+  const perRow = document.body.classList.contains('mobile') ? 4 : 5;
+  const sh = Math.floor(idx/perRow); if(sh>=3) return; 
+  const row = document.getElementById(`shelf-${sh}`);
+  const d = document.createElement('div'); d.className='shelf-item'; d.innerHTML = makeFlask(salt, true); 
+  row.insertBefore(d, row.querySelector('.shelf-plank'));
+}
+
+function doGameOver() {
+  state.active = false; state.awaitingMode = false; clearInterval(state.timer); state.timeLeft = 0; updateTimerUI(); stopVoiceListening();
+  allScores[state.level][state.subLevel-1] = state.score; playRingtone();
+  const salt = state.queue[Math.min(state.idx, state.queue.length-1)];
+  const showingAns = state.showingAnswer;
+  document.getElementById('go-emoji').textContent = showingAns ? '💡' : '⏱️';
+  document.getElementById('go-title').textContent = showingAns ? 'Правильный ответ:' : 'Время вышло!';
+  document.getElementById('go-answer').textContent = `${salt.formula} — ${salt.displayName}`;
+  document.getElementById('go-score-num').textContent = state.score;
+  document.getElementById('go-overlay').style.display = 'flex';
+}
+
+function completeSubLevel() {
+  state.active=false; state.awaitingMode=false; clearInterval(state.timer); state.timeLeft=0; updateTimerUI(); stopVoiceListening();
+  allScores[state.level][state.subLevel-1] = state.score; playRingtone();
+  document.getElementById('go-emoji').textContent='🎵'; document.getElementById('go-title').textContent='Этап пройден!';
+  document.getElementById('go-answer').textContent=SUBLEVEL_NAMES[state.subLevel];
+  document.getElementById('go-score-num').textContent=state.score; document.getElementById('go-overlay').style.display='flex';
+}
+
+function advanceProgress() {
+  document.getElementById('go-overlay').style.display = 'none';
+  state.subLevel++;
+  if(state.subLevel > 3) { showStatsForCurrentLevel(); }
+  else { state.score = 0; state.idx = 0; state.queue = buildQueue(state.level); setSubLevelUI(); loadQuestion(); }
+}
+
+function showStatsForCurrentLevel() {
+  const scores = allScores[state.level];
+  const levelLabel = LEVEL_CONFIG[state.level].label;
+  const stages = ['🧪 Название', '📝 Формула', '📖 Смешанный этап'];
+  const tbody = document.getElementById('stats-tbody'); tbody.innerHTML = '';
+  stages.forEach((stage, i) => {
+    const tr = document.createElement('tr'); tr.innerHTML = `<td>${stage}</td><td>${scores[i]}</td><td>10</td>`; tbody.appendChild(tr);
+  });
+  document.getElementById('stats-title').textContent = `Результаты уровня "${levelLabel}"`;
+  const btn = document.getElementById('stats-continue-btn');
+  const nextIdx = LEVELS_ORDER.indexOf(state.level) + 1;
+  if (nextIdx < LEVELS_ORDER.length) {
+    btn.textContent = `▶️ ${LEVEL_CONFIG[LEVELS_ORDER[nextIdx]].label} уровень`;
+    btn.onclick = () => { document.getElementById('stats-overlay').style.display = 'none'; startGame(LEVELS_ORDER[nextIdx]); };
+  } else {
+    btn.textContent = '🏠 В главное меню';
+    btn.onclick = showMenu;
+  }
+  document.getElementById('stats-overlay').style.display = 'flex';
+}
+
+function prepareStart(level) {
+  pendingLevel = level;
+  document.getElementById('menu-screen').style.display = 'none';
+  document.getElementById('settings-screen').style.display = 'flex';
+}
+function confirmTimeLimit(seconds) {
+  state.timeLimit = seconds;
+  document.getElementById('settings-screen').style.display = 'none';
+  startGame(pendingLevel);
+}
+function cancelStart() {
+  document.getElementById('settings-screen').style.display = 'none';
+  document.getElementById('menu-screen').style.display = 'flex';
+}
+function startGame(level) {
+  state.level = level; state.subLevel = 1; state.score = 0; state.idx = 0;
+  allScores[level] = [0, 0, 0]; state.queue = buildQueue(level);
+  document.getElementById('menu-screen').style.display = 'none';
+  document.getElementById('go-overlay').style.display = 'none'; 
+  document.getElementById('stats-overlay').style.display = 'none';
+  document.getElementById('lab-zone').style.display = 'block';
+  setSubLevelUI(); loadQuestion();
+}
+function showMenu() { 
+  document.getElementById('go-overlay').style.display='none'; 
+  document.getElementById('stats-overlay').style.display='none'; 
+  document.getElementById('menu-screen').style.display='flex'; 
+  document.getElementById('settings-screen').style.display='none';
+  document.getElementById('lab-zone').style.display='none';
+  document.getElementById('board-zone').style.display='none';
+  document.getElementById('notebook-zone').style.display='none';
+  document.getElementById('formula-board').style.display='none';
+}
+
+document.getElementById('continue-btn').onclick = advanceProgress;
+document.getElementById('mode-text-btn').onclick = ()=> { state.currentMode='text'; if(state.awaitingMode) startQuestion(); else switchInputMode('text'); };
+document.getElementById('mode-voice-btn').onclick = ()=> { state.currentMode='voice'; if(state.awaitingMode) startQuestion(); else switchInputMode('voice'); };
+document.getElementById('check-btn').onclick = checkAnswer;
+document.getElementById('show-answer-btn').onclick = showCorrectAnswer;
+
+function switchInputMode(mode){
+  if(!state.active && !state.awaitingMode) return;
+  if(mode==='voice' && isFormulaTask()) { alert("🔇 Для формул доступен только текстовый ввод."); return; }
+  state.currentMode = mode;
+  if(mode==='text'){ 
+    stopVoiceListening(); document.getElementById('voice-indicator').classList.add('hidden'); document.getElementById('mic-hint').classList.remove('visible'); 
+    document.getElementById('input-area').style.display='flex'; answerField.innerHTML=''; answerField.className=''; setTimeout(()=>answerField.focus(),50); 
+  } else { 
+    document.getElementById('input-area').style.display='none'; document.getElementById('voice-indicator').innerHTML='🎙️ Слушаю...'; 
+    document.getElementById('voice-indicator').classList.remove('error','hidden'); document.getElementById('mic-hint').classList.add('visible'); 
+    if(!state.recognition && !state.micPermissionRequested){ initSpeechRecognition(); state.micPermissionRequested=true; } startVoiceListening(); 
+  }
+  document.getElementById('mode-text-btn').classList.toggle('active', mode==='text');
+  document.getElementById('mode-voice-btn').classList.toggle('active', mode==='voice');
+  updateShowAnswerButton();
+}
+
+function initSpeechRecognition() {
+  if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) { alert("Браузер не поддерживает голосовой ввод."); return false; }
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  state.recognition = new SpeechRecognition(); state.recognition.continuous=false; state.recognition.interimResults=false; state.recognition.lang='ru-RU';
+  state.recognition.onresult = (event) => {
+    if(state.idx >= state.queue.length) return;
+    const transcript = event.results[event.results.length - 1][0].transcript.trim();
+    if(!isFormulaTask()) { if(isNameCorrect(transcript, state.queue[state.idx])) doCorrect(); else doWrong(transcript); } 
+    else { let rawFormula = voiceToFormula(transcript); answerField.innerHTML = rawFormula.replace(/([0-9])/g, '<sub>$1</sub>\u200B'); setTimeout(checkAnswer, 150); }
+  };
+  state.recognition.onerror = (event) => {
+    if(event.error==='not-allowed'){ alert("Нет доступа к микрофону."); state.currentMode='text'; switchInputMode('text'); return; }
+    if(state.active) setTimeout(()=>{ if(state.active && !state.isListening) try{ state.recognition.start(); state.isListening=true; }catch(e){} }, 1000);
+  };
+  state.recognition.onend = () => { state.isListening=false; if(state.active && state.currentMode === 'voice' && !isFormulaTask()) setTimeout(startVoiceListening, 300); };
+  return true;
+}
+function startVoiceListening(){ if(!state.recognition){ if(!initSpeechRecognition()) return; } if(!state.isListening){ try{ state.recognition.start(); state.isListening=true; }catch(e){} } }
+function stopVoiceListening(){ if(state.recognition && state.isListening){ try{ state.recognition.stop(); }catch(e){} state.isListening=false; } }
+</script>
+</body>
+</html>
